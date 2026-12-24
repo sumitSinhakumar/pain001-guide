@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pain.001: the message that starts a payment</title>
+<meta name="claude:search" content="An article explaining the ISO 20022 pain.001 customer credit transfer initiation message: what it is, why it is used and how it is structured. It has a clickable payment flow diagram covering pain.002, pacs.008, camt.054 and camt.053.">
+<style>
+:root{color-scheme:light;--bg:#f3f6f8;--card:#fff;--ink:#14232e;--mute:#546773;--line:#c5d3dc;--acc:#0b6e69;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a21;--card:#172630;--ink:#e6eef2;--mute:#9fb2bd;--line:#304652;--acc:#5cc9bd;--on:#06201e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a21;--card:#172630;--ink:#e6eef2;--mute:#9fb2bd;--line:#304652;--acc:#5cc9bd;--on:#06201e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:1.5rem 1.1rem 3rem}
+h1{font-size:2rem;line-height:1.15;margin:.2rem 0 .8rem}
+h2{font-size:1.25rem;margin:2rem 0 .5rem}
+.flow{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.party{border:2px solid var(--ink);border-radius:8px;text-align:center;font-weight:700;padding:.5rem}
+button{display:block;width:100%;margin:.45rem 0;padding:.55rem;font:inherit;font-size:.95rem;background:none;color:var(--acc);border:1px dashed var(--acc);border-radius:20px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);color:var(--on);border-style:solid}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#info{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.6rem;min-height:7.5rem}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;margin:.5rem 0}
+details details{margin-left:.2rem}
+summary{cursor:pointer;font-weight:600}
+li{margin:.3rem 0}
+code{color:var(--acc)}
+.box{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{border-bottom:1px solid var(--line);padding:.4rem;text-align:left;vertical-align:top}
+</style></head><body><main>
+<h1>pain.001: the message that starts a payment</h1>
+<p><code>pain.001</code> is the ISO 20022 <b>Customer Credit Transfer Initiation</b> message. A customer uses it to tell its bank: “Debit my account and pay these people.” <i>pain</i> stands for payments initiation.</p>
+
+<h2>Follow a payment</h2>
+<p>Tap a message to see what it does.</p>
+<div class="flow">
+<div class="party">Debtor (payer)</div>
+<button data-k="p1">↓ pain.001: please pay</button>
+<button data-k="p2">↑ pain.002: status</button>
+<button data-k="c53">↑ camt.053: statement</button>
+<div class="party">Debtor’s bank</div>
+<button data-k="p8">↓ pacs.008: bank-to-bank transfer</button>
+<div class="party">Creditor’s bank</div>
+<button data-k="c54">↓ camt.054: credit notice</button>
+<div class="party">Creditor (payee)</div>
+<div id="info" aria-live="polite"></div>
+</div>
+
+<h2>Why use it</h2>
+<ul>
+<li><b>One format for many banks.</b> A company can build one integration instead of a file layout per bank, although each bank still has its own usage rules.</li>
+<li><b>Richer data.</b> Names, addresses, purpose codes and invoice references have their own fields, which helps screening and reconciliation.</li>
+<li><b>Fewer repairs.</b> XML schema validation catches many errors before processing starts.</li>
+<li><b>Bulk payments.</b> One file can carry one payment or thousands: payroll, suppliers, tuition refunds.</li>
+</ul>
+
+<h2>Inside the message: three levels</h2>
+<p>Think of an envelope, holding batches, holding payments.</p>
+<div class="flow">
+<b>1. The file</b> <code>GrpHdr</code>, once<br>Who is sending, when, and how many payments.
+<div class="flow"><b>2. The batch</b> <code>PmtInf</code>, one or more<br>Who pays, from which account and bank, and on what date.
+<div class="flow"><b>3. The payment</b> <code>CdtTrfTxInf</code>, one or more per batch<br>Who gets paid, how much, to which account and bank, and what for.</div></div></div>
+<p>For example, a payroll file has one header, one batch for Friday’s salaries and one payment per employee.</p>
+
+<h2>Example with values</h2>
+<p>A CAD 1,500 debit paid to a supplier in Germany. All names and accounts are made up.</p>
+<div class="box"><pre id="xml"></pre></div>
+<script type="text/plain" id="src"><?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
+ <CstmrCdtTrfInitn>
+  <GrpHdr>
+   <MsgId>MSG-20261214-001</MsgId>
+   <CreDtTm>2026-12-14T09:30:00-05:00</CreDtTm>
+   <NbOfTxs>1</NbOfTxs>
+   <CtrlSum>1500.00</CtrlSum>
+   <InitgPty><Nm>Maple Example Ltd</Nm></InitgPty>
+  </GrpHdr>
+  <PmtInf>
+   <PmtInfId>PMT-001</PmtInfId>
+   <PmtMtd>TRF</PmtMtd>
+   <ReqdExctnDt><Dt>2026-12-15</Dt></ReqdExctnDt>
+   <Dbtr>
+    <Nm>Maple Example Ltd</Nm>
+    <PstlAdr><TwnNm>Toronto</TwnNm><Ctry>CA</Ctry></PstlAdr>
+   </Dbtr>
+   <DbtrAcct><Id><Othr><Id>000123456789</Id></Othr></Id><Ccy>CAD</Ccy></DbtrAcct>
+   <DbtrAgt><FinInstnId><BICFI>AAAACATTXXX</BICFI></FinInstnId></DbtrAgt>
+   <CdtTrfTxInf>
+    <PmtId>
+     <InstrId>INSTR-001</InstrId>
+     <EndToEndId>INV-2026-0456</EndToEndId>
+     <UETR>3f2b8c1a-9d4e-4a7b-8c2f-1e5d6a7b8c9d</UETR>
+    </PmtId>
+    <Amt><InstdAmt Ccy="CAD">1500.00</InstdAmt></Amt>
+    <ChrgBr>SHAR</ChrgBr>
+    <CdtrAgt><FinInstnId><BICFI>BBBBDEFFXXX</BICFI></FinInstnId></CdtrAgt>
+    <Cdtr>
+     <Nm>Beispiel GmbH</Nm>
+     <PstlAdr><TwnNm>Berlin</TwnNm><Ctry>DE</Ctry></PstlAdr>
+    </Cdtr>
+    <CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct>
+    <RmtInf><Ustrd>Invoice 2026-0456</Ustrd></RmtInf>
+   </CdtTrfTxInf>
+  </PmtInf>
+ </CstmrCdtTrfInitn>
+</Document></script>
+<script>document.getElementById('xml').textContent=document.getElementById('src').textContent</script>
+
+<h2>Coming from MT101</h2>
+<div class="box"><table><tr><th></th><th>MT101</th><th>pain.001</th></tr>
+<tr><td>Format</td><td>Tagged text</td><td>XML</td></tr>
+<tr><td>Remittance</td><td>Short free text</td><td>Free text or structured</td></tr>
+<tr><td>Address</td><td>Mostly free lines</td><td>Structured, hybrid or unstructured</td></tr></table></div>
+
+<h2>What to watch now</h2>
+<p>Swift planned to reject fully unstructured addresses from 14 November 2026. On 27 August 2026 it deferred that and the other payments changes in that release. As of late November, industry reports showed no new date. Structured or hybrid addresses are still the direction, so capture at least town and country in their own fields.</p>
+<p>Also check which version your bank expects. <code>pain.001.001.09</code> is common, but usage guides differ between banks and schemes.</p>
+</main>
+<script>
+const t={p1:['pain.001','The customer (or someone acting for it) sends the instruction to the debtor’s bank. It is a request: no money has moved yet.'],
+p2:['pain.002','The bank reports whether the file or each payment was accepted, is in progress or was rejected (for example RJCT with a reason code).'],
+p8:['pacs.008','After checks, screening and any FX, the debtor’s bank creates the interbank transfer. Intermediary banks may sit in between.'],
+c54:['camt.054','The creditor’s bank can tell the payee that the account has been credited.'],
+c53:['camt.053','The end-of-day statement shows the debit, so the customer can reconcile it using the references.']};
+const b=[...document.querySelectorAll('button')];
+function show(k){b.forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));document.getElementById('info').innerHTML='<b>'+t[k][0]+'</b><br>'+t[k][1]}
+b.forEach(x=>x.onclick=()=>show(x.dataset.k));show('p1');
+</script></body></html>
